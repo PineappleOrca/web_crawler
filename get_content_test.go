@@ -131,22 +131,103 @@ func TestGetFirstParagraphFromHTMLMainPriority(t *testing.T) {
 }
 
 func TestGetURLsFromHTMLAbsolute(t *testing.T) {
-	inputURL := "https://crawler-test.com"
-	inputBody := `<html><body><a href="https://crawler-test.com"><span>Boot.dev</span></a></body></html>`
-
-	baseURL, err := url.Parse(inputURL)
-	if err != nil {
-		t.Errorf("couldn't parse input URL: %v", err)
-		return
+	tests := []struct {
+		name      string
+		inputURL  string
+		inputBody string
+		expected  []string
+	}{
+		{
+			name:      "Happy Path absolute URL",
+			inputURL:  "https://crawler-test.com",
+			inputBody: `<html><body><a href="https://crawler-test.com"><span>Boot.dev</span></a></body></html>`,
+			expected:  []string{"https://crawler-test.com"},
+		},
+		{
+			name:      "Multiple absolute URLs",
+			inputURL:  "https://crawler-test.com",
+			inputBody: `<html><body><a href="https://crawler-test.com">Home</a><a href="https://example.com/page">Example</a></body></html>`,
+			expected:  []string{"https://crawler-test.com", "https://example.com/page"},
+		},
+		{
+			name:      "Absolute URL with attributes",
+			inputURL:  "https://crawler-test.com",
+			inputBody: `<html><body><a class="link" id="home" href="https://crawler-test.com/home">Home</a></body></html>`,
+			expected:  []string{"https://crawler-test.com/home"},
+		},
+		{
+			name:      "Relative URL resolved against base URL",
+			inputURL:  "https://crawler-test.com",
+			inputBody: `<html><body><a href="/path/one">Path One</a><a href="path/two">Path Two</a></body></html>`,
+			expected:  []string{"https://crawler-test.com/path/one", "https://crawler-test.com/path/two"},
+		},
+		{
+			name:      "No links in HTML",
+			inputURL:  "https://crawler-test.com",
+			inputBody: `<html><body><p>No links here.</p></body></html>`,
+			expected:  []string{},
+		},
+		{
+			name:      "Empty input body",
+			inputURL:  "https://crawler-test.com",
+			inputBody: "",
+			expected:  []string{},
+		},
+		{
+			name:      "Anchor without href is ignored",
+			inputURL:  "https://crawler-test.com",
+			inputBody: `<html><body><a>No href</a></body></html>`,
+			expected:  []string{},
+		},
 	}
+	for i, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			baseURL, err := url.Parse(tc.inputURL)
+			if err != nil {
+				t.Fatalf("Test %v - %s FAIL: couldn't parse input URL: %v", i, tc.name, err)
+			}
 
-	actual, err := getURLsFromHTML(inputBody, baseURL)
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
+			actual, err := getURLsFromHTML(tc.inputBody, baseURL)
+			if err != nil {
+				t.Fatalf("Test %v - %s FAIL: unexpected error: %v", i, tc.name, err)
+			}
+
+			if !reflect.DeepEqual(actual, tc.expected) {
+				t.Errorf("Test %v - %s FAIL: expected URLs: %v, actual: %v", i, tc.name, tc.expected, actual)
+			}
+		})
 	}
+}
 
-	expected := []string{"https://crawler-test.com"}
-	if !reflect.DeepEqual(actual, expected) {
-		t.Errorf("expected %v, got %v", expected, actual)
+func TestGetImagesFromHTMLRelative(t *testing.T) {
+	tests := []struct {
+		name      string
+		inputURL  string
+		inputBody string
+		expected  []string
+	}{
+		{
+			name:      "happy path image",
+			inputURL:  "https://crawler-test.com",
+			inputBody: `<html><body><img src="/logo.png" alt="Logo"></body></html>`,
+			expected:  []string{"https://crawler-test.com/logo.png"},
+		},
+	}
+	for i, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			baseURL, err := url.Parse(tc.inputURL)
+			if err != nil {
+				t.Fatalf("Test %v - %s FAIL: couldn't parse input URL: %v", i, tc.name, err)
+			}
+
+			actual, err := getURLsFromHTML(tc.inputBody, baseURL)
+			if err != nil {
+				t.Fatalf("Test %v - %s FAIL: unexpected error: %v", i, tc.name, err)
+			}
+
+			if !reflect.DeepEqual(actual, tc.expected) {
+				t.Errorf("Test %v - %s FAIL: expected URLs: %v, actual: %v", i, tc.name, tc.expected, actual)
+			}
+		})
 	}
 }

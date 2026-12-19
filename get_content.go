@@ -41,3 +41,7 @@ func getFirstParagraphFromHTML(html string) string {
 func getURLsFromHTML(htmlBody string, baseURL *url.URL) ([]string, error) {
 	return make([]string, 0), nil
 }
+
+func getImagesFromHTML(htmlBody string, baseURL *url.URL) ([]string, error) {
+	return make([]string, 0), nil
+}
