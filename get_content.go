@@ -1,6 +1,7 @@
 package main
 
 import (
+	"net/url"
 	"strings"
 
 	"github.com/PuerkitoBio/goquery"
@@ -35,4 +36,8 @@ func getFirstParagraphFromHTML(html string) string {
 		return doc.Find("p").First().Text()
 	}
 	return extract
+}
+
+func getURLsFromHTML(htmlBody string, baseURL *url.URL) ([]string, error) {
+	return make([]string, 0), nil
 }
