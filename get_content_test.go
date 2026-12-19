@@ -291,3 +291,126 @@ func TestGetImagesFromHTMLRelative(t *testing.T) {
 		})
 	}
 }
+
+func TestExtractPageData(t *testing.T) {
+	tests := []struct {
+		name      string
+		inputURL  string
+		inputBody string
+		expected  PageData
+	}{
+		{
+			name:     "Happy path full page",
+			inputURL: "https://crawler-test.com",
+			inputBody: `<html><body>
+        <h1>Test Title</h1>
+        <p>This is the first paragraph.</p>
+        <a href="/link1">Link 1</a>
+        <img src="/image1.jpg" alt="Image 1">
+    </body></html>`,
+			expected: PageData{
+				URL:            "https://crawler-test.com",
+				Heading:        "Test Title",
+				FirstParagraph: "This is the first paragraph.",
+				OutgoingLinks:  []string{"https://crawler-test.com/link1"},
+				ImageURLs:      []string{"https://crawler-test.com/image1.jpg"},
+			},
+		},
+		{
+			name:      "Empty input body",
+			inputURL:  "https://crawler-test.com",
+			inputBody: "",
+			expected: PageData{
+				URL:            "https://crawler-test.com",
+				Heading:        "",
+				FirstParagraph: "",
+				OutgoingLinks:  nil,
+				ImageURLs:      nil,
+			},
+		},
+		{
+			name:      "HTML with no content elements",
+			inputURL:  "https://crawler-test.com",
+			inputBody: `<html><body><div>Just a div.</div></body></html>`,
+			expected: PageData{
+				URL:            "https://crawler-test.com",
+				Heading:        "",
+				FirstParagraph: "",
+				OutgoingLinks:  nil,
+				ImageURLs:      nil,
+			},
+		},
+		{
+			name:      "Falls back to h2 when no h1",
+			inputURL:  "https://crawler-test.com",
+			inputBody: `<html><body><h2>Sub Title</h2><p>Paragraph text.</p></body></html>`,
+			expected: PageData{
+				URL:            "https://crawler-test.com",
+				Heading:        "Sub Title",
+				FirstParagraph: "Paragraph text.",
+				OutgoingLinks:  nil,
+				ImageURLs:      nil,
+			},
+		},
+		{
+			name:     "Main paragraph takes priority over outside paragraph",
+			inputURL: "https://crawler-test.com",
+			inputBody: `<html><body>
+		<p>Outside paragraph.</p>
+		<main><p>Main paragraph.</p></main>
+	</body></html>`,
+			expected: PageData{
+				URL:            "https://crawler-test.com",
+				Heading:        "",
+				FirstParagraph: "Main paragraph.",
+				OutgoingLinks:  nil,
+				ImageURLs:      nil,
+			},
+		},
+		{
+			name:     "Multiple links and images with relative paths",
+			inputURL: "https://crawler-test.com/blog/post",
+			inputBody: `<html><body>
+		<h1>Blog Post</h1>
+		<p>Post intro.</p>
+		<a href="/home">Home</a>
+		<a href="related">Related</a>
+		<img src="/logo.png" alt="Logo">
+		<img src="../images/photo.jpg" alt="Photo">
+	</body></html>`,
+			expected: PageData{
+				URL:            "https://crawler-test.com/blog/post",
+				Heading:        "Blog Post",
+				FirstParagraph: "Post intro.",
+				OutgoingLinks:  []string{"https://crawler-test.com/home", "https://crawler-test.com/blog/related"},
+				ImageURLs:      []string{"https://crawler-test.com/logo.png", "https://crawler-test.com/images/photo.jpg"},
+			},
+		},
+		{
+			name:      "Anchor without href and image without src are ignored",
+			inputURL:  "https://crawler-test.com",
+			inputBody: `<html><body><a>No href</a><img alt="No source"></body></html>`,
+			expected: PageData{
+				URL:            "https://crawler-test.com",
+				Heading:        "",
+				FirstParagraph: "",
+				OutgoingLinks:  nil,
+				ImageURLs:      nil,
+			},
+		},
+		{
+			name:      "Invalid URL returns empty PageData",
+			inputURL:  "http://[::1",
+			inputBody: `<html><body><h1>Test Title</h1><p>Paragraph.</p></body></html>`,
+			expected:  PageData{},
+		},
+	}
+	for i, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			actual := extractPageData(tc.inputBody, tc.inputURL)
+			if !reflect.DeepEqual(actual, tc.expected) {
+				t.Errorf("Test %v - %s FAIL: expected PageData: %+v, actual: %+v", i, tc.name, tc.expected, actual)
+			}
+		})
+	}
+}

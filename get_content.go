@@ -7,6 +7,14 @@ import (
 	"github.com/PuerkitoBio/goquery"
 )
 
+type PageData struct {
+	URL            string
+	Heading        string
+	FirstParagraph string
+	OutgoingLinks  []string
+	ImageURLs      []string
+}
+
 func getHeadingFromHTML(html string) string {
 	parsed := strings.NewReader(html)
 	doc, err := goquery.NewDocumentFromReader(parsed)
@@ -80,4 +88,18 @@ func getImagesFromHTML(htmlBody string, baseURL *url.URL) ([]string, error) {
 		foundImages = append(foundImages, extractedImage.String())
 	})
 	return foundImages, nil
+}
+
+func extractPageData(html, pageURL string) PageData {
+	var extractedData PageData
+	parsedURL, err := url.Parse(pageURL)
+	if err != nil {
+		return PageData{}
+	}
+	extractedData.URL = pageURL
+	extractedData.FirstParagraph = getFirstParagraphFromHTML(html)
+	extractedData.Heading = getHeadingFromHTML(html)
+	extractedData.ImageURLs, err = getImagesFromHTML(html, parsedURL)
+	extractedData.OutgoingLinks, err = getURLsFromHTML(html, parsedURL)
+	return extractedData
 }
