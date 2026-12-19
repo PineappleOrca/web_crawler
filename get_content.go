@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"net/url"
 	"strings"
 
@@ -39,9 +40,13 @@ func getFirstParagraphFromHTML(html string) string {
 }
 
 func getURLsFromHTML(htmlBody string, baseURL *url.URL) ([]string, error) {
+	fmt.Println(htmlBody)
+	fmt.Println(baseURL)
 	return make([]string, 0), nil
 }
 
 func getImagesFromHTML(htmlBody string, baseURL *url.URL) ([]string, error) {
+	fmt.Println(htmlBody)
+	fmt.Println(baseURL)
 	return make([]string, 0), nil
 }

@@ -220,7 +220,7 @@ func TestGetImagesFromHTMLRelative(t *testing.T) {
 				t.Fatalf("Test %v - %s FAIL: couldn't parse input URL: %v", i, tc.name, err)
 			}
 
-			actual, err := getURLsFromHTML(tc.inputBody, baseURL)
+			actual, err := getImagesFromHTML(tc.inputBody, baseURL)
 			if err != nil {
 				t.Fatalf("Test %v - %s FAIL: unexpected error: %v", i, tc.name, err)
 			}
