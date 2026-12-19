@@ -165,19 +165,19 @@ func TestGetURLsFromHTMLAbsolute(t *testing.T) {
 			name:      "No links in HTML",
 			inputURL:  "https://crawler-test.com",
 			inputBody: `<html><body><p>No links here.</p></body></html>`,
-			expected:  []string{},
+			expected:  nil,
 		},
 		{
 			name:      "Empty input body",
 			inputURL:  "https://crawler-test.com",
 			inputBody: "",
-			expected:  []string{},
+			expected:  nil,
 		},
 		{
 			name:      "Anchor without href is ignored",
 			inputURL:  "https://crawler-test.com",
 			inputBody: `<html><body><a>No href</a></body></html>`,
-			expected:  []string{},
+			expected:  nil,
 		},
 	}
 	for i, tc := range tests {
@@ -211,6 +211,66 @@ func TestGetImagesFromHTMLRelative(t *testing.T) {
 			inputURL:  "https://crawler-test.com",
 			inputBody: `<html><body><img src="/logo.png" alt="Logo"></body></html>`,
 			expected:  []string{"https://crawler-test.com/logo.png"},
+		},
+		{
+			name:      "Relative image path without leading slash",
+			inputURL:  "https://crawler-test.com",
+			inputBody: `<html><body><img src="images/logo.png" alt="Logo"></body></html>`,
+			expected:  []string{"https://crawler-test.com/images/logo.png"},
+		},
+		{
+			name:      "Relative image path with base URL path",
+			inputURL:  "https://crawler-test.com/blog/post",
+			inputBody: `<html><body><img src="images/photo.jpg" alt="Photo"></body></html>`,
+			expected:  []string{"https://crawler-test.com/blog/images/photo.jpg"},
+		},
+		{
+			name:      "Parent relative image path",
+			inputURL:  "https://crawler-test.com/blog/post",
+			inputBody: `<html><body><img src="../logo.png" alt="Logo"></body></html>`,
+			expected:  []string{"https://crawler-test.com/logo.png"},
+		},
+		{
+			name:      "Multiple relative images",
+			inputURL:  "https://crawler-test.com",
+			inputBody: `<html><body><img src="/logo.png" alt="Logo"><img src="images/photo.jpg" alt="Photo"></body></html>`,
+			expected:  []string{"https://crawler-test.com/logo.png", "https://crawler-test.com/images/photo.jpg"},
+		},
+		{
+			name:      "Image with attributes",
+			inputURL:  "https://crawler-test.com",
+			inputBody: `<html><body><img class="hero" id="main" src="/hero.png" alt="Hero"></body></html>`,
+			expected:  []string{"https://crawler-test.com/hero.png"},
+		},
+		{
+			name:      "Nested image in HTML",
+			inputURL:  "https://crawler-test.com",
+			inputBody: `<html><body><div><section><figure><img src="/nested.png" alt="Nested"></figure></section></div></body></html>`,
+			expected:  []string{"https://crawler-test.com/nested.png"},
+		},
+		{
+			name:      "Image inside anchor tag",
+			inputURL:  "https://crawler-test.com",
+			inputBody: `<html><body><a href="/home"><img src="/icon.png" alt="Home"></a></body></html>`,
+			expected:  []string{"https://crawler-test.com/icon.png"},
+		},
+		{
+			name:      "Image without src is ignored",
+			inputURL:  "https://crawler-test.com",
+			inputBody: `<html><body><img alt="No source"></body></html>`,
+			expected:  nil,
+		},
+		{
+			name:      "No images in HTML",
+			inputURL:  "https://crawler-test.com",
+			inputBody: `<html><body><p>No images here.</p></body></html>`,
+			expected:  nil,
+		},
+		{
+			name:      "Empty input body",
+			inputURL:  "https://crawler-test.com",
+			inputBody: "",
+			expected:  nil,
 		},
 	}
 	for i, tc := range tests {

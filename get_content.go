@@ -1,7 +1,6 @@
 package main
 
 import (
-	"fmt"
 	"net/url"
 	"strings"
 
@@ -40,13 +39,45 @@ func getFirstParagraphFromHTML(html string) string {
 }
 
 func getURLsFromHTML(htmlBody string, baseURL *url.URL) ([]string, error) {
-	fmt.Println(htmlBody)
-	fmt.Println(baseURL)
-	return make([]string, 0), nil
+	parsedURL := strings.NewReader(htmlBody)
+	doc, err := goquery.NewDocumentFromReader(parsedURL)
+	if err != nil {
+		return make([]string, 0), err
+	}
+	var foundURLs []string
+	doc.Find("a[href]").Each(func(_ int, s *goquery.Selection) {
+		href, exists := s.Attr("href")
+		if !exists {
+			return
+		}
+		parse, err := url.Parse(href)
+		if err != nil {
+			return
+		}
+		extractedURL := baseURL.ResolveReference(parse)
+		foundURLs = append(foundURLs, extractedURL.String())
+	})
+	return foundURLs, nil
 }
 
 func getImagesFromHTML(htmlBody string, baseURL *url.URL) ([]string, error) {
-	fmt.Println(htmlBody)
-	fmt.Println(baseURL)
-	return make([]string, 0), nil
+	parsedURL := strings.NewReader(htmlBody)
+	doc, err := goquery.NewDocumentFromReader(parsedURL)
+	if err != nil {
+		return make([]string, 0), err
+	}
+	var foundImages []string
+	doc.Find("img[src]").Each(func(_ int, s *goquery.Selection) {
+		src, exists := s.Attr("src")
+		if !exists {
+			return
+		}
+		parse, err := url.Parse(src)
+		if err != nil {
+			return
+		}
+		extractedImage := baseURL.ResolveReference(parse)
+		foundImages = append(foundImages, extractedImage.String())
+	})
+	return foundImages, nil
 }
