@@ -45,6 +45,11 @@ func TestGetHeadingFromHTMLBasic(t *testing.T) {
 			input:    "<h1></h1><h2>This is some text</h2>",
 			expected: "",
 		},
+		{
+			name:     "Nested h1 tags",
+			input:    "<h1>This is some text<h1>More Text</h1></h1>",
+			expected: "This is some text",
+		},
 	}
 	for i, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -56,19 +61,69 @@ func TestGetHeadingFromHTMLBasic(t *testing.T) {
 	}
 }
 
-/*
 func TestGetFirstParagraphFromHTMLMainPriority(t *testing.T) {
-	inputBody := `<html><body>
-		<p>Outside paragraph.</p>
-		<main>
-			<p>Main paragraph.</p>
-		</main>
-	</body></html>`
-	actual := getFirstParagraphFromHTML(inputBody)
-	expected := "Main paragraph."
-
-	if actual != expected {
-		t.Errorf("expected %q, got %q", expected, actual)
+	tests := []struct {
+		name     string
+		input    string
+		expected string
+	}{
+		{
+			name:     "Main paragraph overrides outside paragraph",
+			input:    `<html><body><p>Outside paragraph.</p><main><p>Main paragraph.</p></main></body></html>`,
+			expected: "Main paragraph.",
+		},
+		{
+			name:     "No main returns first paragraph",
+			input:    `<html><body><p>First paragraph.</p><p>Second paragraph.</p></body></html>`,
+			expected: "First paragraph.",
+		},
+		{
+			name:     "Empty String",
+			input:    "",
+			expected: "",
+		},
+		{
+			name:     "Missing paragraphs in HTML",
+			input:    "This is some text",
+			expected: "",
+		},
+		{
+			name:     "HTML without paragraphs",
+			input:    `<html><body><div>No paragraph here.</div></body></html>`,
+			expected: "",
+		},
+		{
+			name:     "Main without paragraphs falls back to outside paragraph",
+			input:    `<html><body><p>Outside paragraph.</p><main><div>No paragraph here.</div></main></body></html>`,
+			expected: "Outside paragraph.",
+		},
+		{
+			name:     "Multiple paragraphs in main returns first",
+			input:    `<html><body><main><p>First main paragraph.</p><p>Second main paragraph.</p></main></body></html>`,
+			expected: "First main paragraph.",
+		},
+		{
+			name:     "Empty paragraph in main falls back to first paragraph",
+			input:    `<html><body><p>Outside paragraph.</p><main><p></p></main></body></html>`,
+			expected: "Outside paragraph.",
+		},
+		{
+			name:     "Paragraph with attributes",
+			input:    `<html><body><main><p class="lead" id="intro">Welcome to the page.</p></main></body></html>`,
+			expected: "Welcome to the page.",
+		},
+		{
+			name:     "Nested paragraph in main",
+			input:    `<html><body><main><div><section><p>Nested paragraph.</p></section></div></main></body></html>`,
+			expected: "Nested paragraph.",
+		},
+	}
+	for i, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			actual := getFirstParagraphFromHTML(tc.input)
+			if actual != tc.expected {
+				t.Errorf("Test %v - %s FAIL: expected Text: %v, actual: %v", i, tc.name, tc.expected, actual)
+			}
+		})
 	}
 }
-*/

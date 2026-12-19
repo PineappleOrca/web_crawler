@@ -6,7 +6,6 @@ import (
 )
 
 func normalizeURL(rawURL string) (string, error) {
-	fmt.Println("Normalizing URL")
 	if len(rawURL) == 0 {
 		return "", fmt.Errorf("Empty URL!")
 	}
