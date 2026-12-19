@@ -45,7 +45,7 @@ func TestGetHeadingFromHTMLBasic(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			actual := getHeadingFromHTML(tc.input)
 			if actual != tc.expected {
-				t.Errorf("Test %v - %s FAIL: expected URL: %v, actual: %v", i, tc.name, tc.expected, actual)
+				t.Errorf("Test %v - %s FAIL: expected Text: %v, actual: %v", i, tc.name, tc.expected, actual)
 			}
 		})
 	}
