@@ -14,25 +14,15 @@ func getHeadingFromHTML(html string) string {
 	if err != nil {
 		return ""
 	}
-	text := doc.Find("h1").Text()
-	if text == "" {
+	h1present := doc.Find("h1").Length()
+	h2present := doc.Find("h2").Length()
+	if h1present == 1 {
+		return doc.Find("h1").Text()
+	}
+	if h1present == 0 && h2present == 1 {
 		return doc.Find("h2").Text()
 	}
-	return text
-}
-
-func extractHeadingFromHTML(heading, footer, html string) (string, bool) {
-	startIndex := strings.Index(html, heading)
-	if startIndex == -1 {
-		return "", false
-	}
-	startIndex += len(heading)
-	endIndex := strings.Index(html[startIndex:], footer)
-	if endIndex == -1 {
-		return "", false
-	}
-	result := html[startIndex : startIndex+endIndex]
-	return result, true
+	return ""
 }
 
 func getFirstParagraphFromHTML(html string) string {

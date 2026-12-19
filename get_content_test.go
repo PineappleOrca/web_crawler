@@ -40,6 +40,11 @@ func TestGetHeadingFromHTMLBasic(t *testing.T) {
 			input:    `<h1 class="title">Welcome</h1>`,
 			expected: "Welcome",
 		},
+		{
+			name:     "Empty h1 but full h2",
+			input:    "<h1></h1><h2>This is some text</h2>",
+			expected: "",
+		},
 	}
 	for i, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
