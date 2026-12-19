@@ -5,13 +5,49 @@ import (
 )
 
 func TestGetHeadingFromHTMLBasic(t *testing.T) {
-	//inputBody := "<html><body><h1>Test Title</h1></body></html>"
-	inputBody := "This is some text"
-	actual := getHeadingFromHTML(inputBody)
-	//expected := "Test Title"
-	expected := ""
-	if actual != expected {
-		t.Errorf("expected %q, got %q", expected, actual)
+	tests := []struct {
+		name     string
+		input    string
+		expected string
+	}{
+		{
+			name:     "Happy Path h1",
+			input:    "<html><body><h1>Test Title</h1></body></html>",
+			expected: "Test Title",
+		},
+		{
+			name:     "Empty String",
+			input:    "",
+			expected: "",
+		},
+		{
+			name:     "Missing headers in HTML",
+			input:    "This is some text",
+			expected: "",
+		},
+		{
+			name:     "HTML with missing headers",
+			input:    "html> My HTML scraper </html>",
+			expected: "",
+		},
+		{
+			name:     "Happy Path h2",
+			input:    "<html><body><h2>Test Title</h2></body></html>",
+			expected: "Test Title",
+		},
+		{
+			name:     "Stuff in the header",
+			input:    `<h1 class="title">Welcome</h1>`,
+			expected: "Welcome",
+		},
+	}
+	for i, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			actual := getHeadingFromHTML(tc.input)
+			if actual != tc.expected {
+				t.Errorf("Test %v - %s FAIL: expected URL: %v, actual: %v", i, tc.name, tc.expected, actual)
+			}
+		})
 	}
 }
 

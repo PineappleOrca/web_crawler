@@ -3,24 +3,20 @@ package main
 import (
 	"fmt"
 	"strings"
+
+	"github.com/PuerkitoBio/goquery"
 )
 
 func getHeadingFromHTML(html string) string {
 	fmt.Println(html)
-	if !strings.Contains(html, "<h1>") && !strings.Contains(html, "<h2>") {
+	parsed := strings.NewReader(html)
+	doc, err := goquery.NewDocumentFromReader(parsed)
+	if err != nil {
 		return ""
 	}
-	var start, end string
-	if strings.Contains(html, "<h1>") {
-		start = "<h1>"
-		end = "</h1>"
-	} else if strings.Contains(html, "<h2>") {
-		start = "<h2>"
-		end = "</h2>"
-	}
-	text, err := extractHeadingFromHTML(start, end, html)
-	if err == false {
-		return ""
+	text := doc.Find("h1").Text()
+	if text == "" {
+		return doc.Find("h2").Text()
 	}
 	return text
 }
