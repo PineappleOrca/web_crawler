@@ -41,31 +41,39 @@ func crawlPage(rawBaseURL, rawCurrentURL string, pages map[string]int) {
 	// Get the HTML from the current URL, add print statement so watch teh crawler in real time
 	// assumoing all went well with the request, get all the URLs from the response body HTML
 	// recursively crawl each URL page
-	if !strings.Contains(rawCurrentURL, rawBaseURL) {
+	parsedURL, err := url.Parse(rawBaseURL)
+	if err != nil {
+		fmt.Printf("Error parsing URL with error: %v \n", err)
+		return
+	}
+	parsedCurrentURL, err := url.Parse(rawCurrentURL)
+	if err != nil {
+		fmt.Printf("Error Parsing Current URL: %v \n", err)
+	}
+	if parsedURL.Hostname() != parsedCurrentURL.Hostname() {
 		return
 	}
 	normalizedURL, err := normalizeURL(rawCurrentURL)
 	if err != nil {
-		fmt.Errorf("Error Normalizing URL with Error: %v \n", err)
+		fmt.Printf("Error Normalizing URL with Error: %v \n", err)
 	}
-	_, ok := pages[normalizedURL]
-	if !ok {
-		pages[normalizedURL] = 1
+
+	if count, ok := pages[normalizedURL]; ok {
+		pages[normalizedURL] = count + 1
+		return
 	}
+	pages[normalizedURL] = 1
 	normalizedURL_html, err := getHTML(rawCurrentURL)
 	if err != nil {
-		fmt.Errorf("Error Fetching HTML for URL: %v with Error: %v \n", rawCurrentURL, err)
+		fmt.Printf("Error Fetching HTML for URL: %v with Error: %v \n", rawCurrentURL, err)
 	}
 	fmt.Printf("Fetching Data From: %v \n", rawCurrentURL)
 	fmt.Printf("Content: %v \n", normalizedURL_html)
 	fmt.Printf("\n")
-	parsedURL, err := url.Parse(rawBaseURL)
-	if err != nil {
-		fmt.Errorf("Error parsing URL with error: %v \n", err)
-	}
+
 	urls, err := getURLsFromHTML(rawCurrentURL, parsedURL)
 	if err != nil {
-		fmt.Errorf("Error fetching URLs from HTML with error: %v \n", err)
+		fmt.Printf("Error fetching URLs from HTML with error: %v \n", err)
 	}
 	for _, u := range urls {
 		crawlPage(rawBaseURL, u, pages)
