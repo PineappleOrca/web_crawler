@@ -6,8 +6,17 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 	"time"
 )
+
+type config struct {
+	pages              map[string]PageData
+	baseURL            *url.URL
+	mu                 *sync.Mutex
+	concurrencyControl chan struct{}
+	wg                 *sync.WaitGroup
+}
 
 func getHTML(rawURL string) (string, error) {
 	client := &http.Client{Timeout: 10 * time.Second}
@@ -34,13 +43,47 @@ func getHTML(rawURL string) (string, error) {
 }
 
 func crawlPage(rawBaseURL, rawCurrentURL string, pages map[string]int) {
-	// Check the rawCurrentURL is on the same domain as the rawBaseURL, if its not then return
-	// Get a normalized version of the rawCurrentURL
-	// if the pages map already has an entry for the normalized version of the current URL, just increment the count and be done since been ehre before
-	// otherwise add an entry to the pages map for the normalized version of the current URL, set the count to 1
-	// Get the HTML from the current URL, add print statement so watch teh crawler in real time
-	// assumoing all went well with the request, get all the URLs from the response body HTML
-	// recursively crawl each URL page
+	parsedURL, err := url.Parse(rawBaseURL)
+	if err != nil {
+		fmt.Printf("Error parsing URL with error: %v \n", err)
+		return
+	}
+	parsedCurrentURL, err := url.Parse(rawCurrentURL)
+	if err != nil {
+		fmt.Printf("Error Parsing Current URL: %v \n", err)
+	}
+	if parsedURL.Hostname() != parsedCurrentURL.Hostname() {
+		return
+	}
+	normalizedURL, err := normalizeURL(rawCurrentURL)
+	if err != nil {
+		fmt.Printf("Error Normalizing URL with Error: %v \n", err)
+	}
+
+	if count, ok := pages[normalizedURL]; ok {
+		pages[normalizedURL] = count + 1
+		return
+	}
+	pages[normalizedURL] = 1
+	normalizedURL_html, err := getHTML(rawCurrentURL)
+	if err != nil {
+		fmt.Printf("Error Fetching HTML for URL: %v with Error: %v \n", rawCurrentURL, err)
+	}
+	fmt.Printf("Fetching Data From: %v \n", rawCurrentURL)
+	fmt.Printf("Content: %v \n", normalizedURL_html)
+	fmt.Printf("\n")
+
+	urls, err := getURLsFromHTML(rawCurrentURL, parsedURL)
+	if err != nil {
+		fmt.Printf("Error fetching URLs from HTML with error: %v \n", err)
+	}
+	for _, u := range urls {
+		crawlPage(rawBaseURL, u, pages)
+	}
+}
+
+func (cfg *config) crawlConcurrentPage(rawBaseURL, rawCurrentURL string, pages map[string]int) {
+
 	parsedURL, err := url.Parse(rawBaseURL)
 	if err != nil {
 		fmt.Printf("Error parsing URL with error: %v \n", err)
