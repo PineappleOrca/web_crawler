@@ -15,5 +15,7 @@ func main() {
 		fmt.Println("too many arguments provided")
 		os.Exit(1)
 	}
-	fmt.Printf("starting crawl of: %v\n", args[1:])
+	fmt.Printf("starting crawl of: %v\n", args[1])
+	pages := make(map[string]int)
+	crawlPage(args[1], args[1], pages)
 }

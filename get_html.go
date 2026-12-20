@@ -1,0 +1,73 @@
+package main
+
+import (
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"strings"
+	"time"
+)
+
+func getHTML(rawURL string) (string, error) {
+	client := &http.Client{Timeout: 10 * time.Second}
+	req, err := http.NewRequest("GET", rawURL, nil)
+	if err != nil {
+		fmt.Printf("Error making request to %v, with error :%v \n", rawURL, err)
+		return "", fmt.Errorf("Error Code: %v \n", http.StatusBadRequest)
+	}
+	req.Header.Set("User-Agent", "BootCrawler/1.0")
+	resp, err := client.Do(req)
+	if err != nil {
+		return "", fmt.Errorf("Error fetching response with error: %v \n", err)
+	}
+	defer resp.Body.Close()
+	contentType := resp.Header.Get("Content-Type")
+	if !strings.Contains(contentType, "text/html") {
+		return "", fmt.Errorf("The text is not text/html!")
+	}
+	content, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return "", err
+	}
+	return string(content), nil
+}
+
+func crawlPage(rawBaseURL, rawCurrentURL string, pages map[string]int) {
+	// Check the rawCurrentURL is on the same domain as the rawBaseURL, if its not then return
+	// Get a normalized version of the rawCurrentURL
+	// if the pages map already has an entry for the normalized version of the current URL, just increment the count and be done since been ehre before
+	// otherwise add an entry to the pages map for the normalized version of the current URL, set the count to 1
+	// Get the HTML from the current URL, add print statement so watch teh crawler in real time
+	// assumoing all went well with the request, get all the URLs from the response body HTML
+	// recursively crawl each URL page
+	if !strings.Contains(rawCurrentURL, rawBaseURL) {
+		return
+	}
+	normalizedURL, err := normalizeURL(rawCurrentURL)
+	if err != nil {
+		fmt.Errorf("Error Normalizing URL with Error: %v \n", err)
+	}
+	_, ok := pages[normalizedURL]
+	if !ok {
+		pages[normalizedURL] = 1
+	}
+	normalizedURL_html, err := getHTML(rawCurrentURL)
+	if err != nil {
+		fmt.Errorf("Error Fetching HTML for URL: %v with Error: %v \n", rawCurrentURL, err)
+	}
+	fmt.Printf("Fetching Data From: %v \n", rawCurrentURL)
+	fmt.Printf("Content: %v \n", normalizedURL_html)
+	fmt.Printf("\n")
+	parsedURL, err := url.Parse(rawBaseURL)
+	if err != nil {
+		fmt.Errorf("Error parsing URL with error: %v \n", err)
+	}
+	urls, err := getURLsFromHTML(rawCurrentURL, parsedURL)
+	if err != nil {
+		fmt.Errorf("Error fetching URLs from HTML with error: %v \n", err)
+	}
+	for _, u := range urls {
+		crawlPage(rawBaseURL, u, pages)
+	}
+}
