@@ -122,3 +122,14 @@ func (cfg *config) crawlConcurrentPage(rawBaseURL, rawCurrentURL string, pages m
 		crawlPage(rawBaseURL, u, pages)
 	}
 }
+
+func (cfg *config) addPageVisit(normalizedURL string) (shouldVisit bool) {
+	cfg.mu.Lock()
+	defer cfg.mu.Unlock()
+	_, ok := cfg.pages[normalizedURL]
+	if ok {
+		return true
+	}
+	cfg.pages[normalizedURL] = PageData{}
+	return false
+}
