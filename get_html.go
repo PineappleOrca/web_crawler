@@ -6,18 +6,8 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
-	"sync"
 	"time"
 )
-
-type config struct {
-	pages              map[string]PageData
-	baseURL            *url.URL
-	mu                 *sync.Mutex
-	concurrencyControl chan struct{}
-	wg                 *sync.WaitGroup
-	maxPages           int
-}
 
 func getHTML(rawURL string) (string, error) {
 	client := &http.Client{Timeout: 10 * time.Second}
@@ -45,8 +35,17 @@ func getHTML(rawURL string) (string, error) {
 
 func (cfg *config) crawlPage(rawCurrentURL string) {
 	cfg.concurrencyControl <- struct{}{}
-	defer func() { <-cfg.concurrencyControl }()
-	defer cfg.wg.Done()
+	defer func() {
+		<-cfg.concurrencyControl
+		cfg.wg.Done()
+	}()
+	cfg.mu.Lock()
+	if len(cfg.pages) >= cfg.maxPages {
+		cfg.mu.Unlock()
+		return
+	}
+	cfg.mu.Unlock()
+
 	parsedCurrentURL, err := url.Parse(rawCurrentURL)
 	if err != nil {
 		fmt.Printf("Error Parsing Current URL: %v \n", err)
@@ -80,15 +79,4 @@ func (cfg *config) crawlPage(rawCurrentURL string) {
 		cfg.wg.Add(1)
 		go cfg.crawlPage(u)
 	}
-}
-
-func (cfg *config) addPageVisit(normalizedURL string) (shouldVisit bool) {
-	cfg.mu.Lock()
-	defer cfg.mu.Unlock()
-	_, ok := cfg.pages[normalizedURL]
-	if ok {
-		return false
-	}
-	cfg.pages[normalizedURL] = PageData{}
-	return true
 }
