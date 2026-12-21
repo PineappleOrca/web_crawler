@@ -36,8 +36,13 @@ func main() {
 	cfg.wg.Add(1)
 	go cfg.crawlPage(rawBaseURL)
 	cfg.wg.Wait()
-
-	for normalizedURL := range cfg.pages {
-		fmt.Printf("found: %s\n", normalizedURL)
+	err = writeJSONReport(cfg.pages, "report.json")
+	if err != nil {
+		fmt.Printf("There was an error in generating the JSON report fo the web crawl: %v \n", err)
 	}
+	/*
+		for normalizedURL := range cfg.pages {
+			fmt.Printf("found: %s\n", normalizedURL)
+		}
+	*/
 }
